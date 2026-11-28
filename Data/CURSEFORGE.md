@@ -15,7 +15,7 @@ GNU General Public License version 3 (GPLv3)
 
 With the controller UI on, the game keeps its reticle (the aiming dot) in the middle of the screen. With an offset camera, that's often nowhere near what you're attacking.
 
-[![Support me on Ko-fi](https://images.weserv.nl/?url=storage.ko-fi.com/cdn/kofi5.png&h=36)](https://ko-fi.com/artisangw)
+[![Support me on Ko-fi](https://raw.githubusercontent.com/ArtisanGW/assets/main/kofi-button.png)](https://ko-fi.com/artisangw)
 
 This addon puts the reticle on your target's nameplate, right where the game shows its interaction icon, so it stays on the target as you both move. On quest givers it sits just below the name, clear of the game's "!" or "?". No target? It uses the controller's soft target, and with neither it stays where the game aims.
 
