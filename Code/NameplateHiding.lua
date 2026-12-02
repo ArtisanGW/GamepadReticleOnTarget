@@ -27,10 +27,7 @@ ReticleOnTarget.NameplateHiding = NameplateHiding
 local originalAlphas = setmetatable({}, { __mode = "k" })   -- part -> its alpha before we hid it
 
 -- Secret values (hidden from addons in some situations) count as unknown.
-local function readable(value)
-    if type(issecretvalue) == "function" and issecretvalue(value) then return nil end
-    return value
-end
+local readable = ReticleOnTarget.Readable
 
 local function reactionTo(unit)
     if type(UnitReaction) ~= "function" then return nil end

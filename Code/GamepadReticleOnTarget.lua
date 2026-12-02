@@ -46,6 +46,13 @@ local function clamp(value, minimum, maximum, fallback)
 end
 ReticleOnTarget.Clamp = clamp
 
+-- Secret values (hidden from addons in some situations) can't be compared or
+-- used in math: they count as unknown (nil).
+function ReticleOnTarget.Readable(value)
+    if type(issecretvalue) == "function" and issecretvalue(value) then return nil end
+    return value
+end
+
 function ReticleOnTarget.GetSettings()
     if type(GamepadReticleOnTargetDB) ~= "table" then GamepadReticleOnTargetDB = {} end
     local settings = GamepadReticleOnTargetDB

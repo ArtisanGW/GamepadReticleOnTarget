@@ -24,10 +24,7 @@ local titles = setmetatable({}, { __mode = "k" })        -- UnitFrame -> our tit
 local sized = setmetatable({}, { __mode = "k" })         -- name -> true while we changed its height
 
 -- Secret values (hidden from addons in some situations) count as unknown.
-local function readable(value)
-    if type(issecretvalue) == "function" and issecretvalue(value) then return nil end
-    return value
-end
+local readable = ReticleOnTarget.Readable
 
 -- The NPC's title, the line under its name in its tooltip ("Stable Master"), or
 -- nil. Without a title that line is its level, which has a number or the word

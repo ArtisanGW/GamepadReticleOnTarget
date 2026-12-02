@@ -30,10 +30,7 @@ local Reticle = {
 ReticleOnTarget.Reticle = Reticle
 
 -- Secret values (hidden from addons in some situations) can't be used in math.
-local function readableOrNil(value)
-    if type(issecretvalue) == "function" and issecretvalue(value) then return nil end
-    return value
-end
+local readable = ReticleOnTarget.Readable
 
 local placedOn    -- "nameplate", "screen", or nil while the game placed it
 local placement   -- on a nameplate: { anchor = the part it's under, height = its offset }
@@ -48,7 +45,7 @@ function Reticle.AimHeight(reticle)
     local scale = reticle:GetEffectiveScale()
     if type(GetCursorCenterPosition) ~= "function" or not scale or scale <= 0 then return nil end
     local _, aimY = GetCursorCenterPosition()
-    aimY = tonumber(readableOrNil(aimY))
+    aimY = tonumber(readable(aimY))
     return aimY and aimY / scale or nil
 end
 
@@ -59,7 +56,7 @@ function Reticle.PixelsToFrameUnits(frame, pixels)
     local physicalHeight
     if type(GetPhysicalScreenSize) == "function" then
         local _, height = GetPhysicalScreenSize()
-        physicalHeight = tonumber(readableOrNil(height))
+        physicalHeight = tonumber(readable(height))
     end
     if not physicalHeight or physicalHeight <= 0 then physicalHeight = Reticle.SCREEN_HEIGHT_IN_UNITS end
     return pixels * Reticle.SCREEN_HEIGHT_IN_UNITS / physicalHeight / scale
