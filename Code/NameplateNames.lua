@@ -75,7 +75,11 @@ local function sizeName(unitFrame, unit)
     if not height then return end
     local percent = ReticleOnTarget.NameplateHiding.NameSizePercent(unit)
     if percent == 100 and not sized[name] then return end
-    sized[name] = percent ~= 100 or nil
+    if percent == 100 then
+        sized[name] = nil   -- back at the game's own size
+    else
+        sized[name] = true
+    end
     name:SetTextHeight(height * percent / 100)
 end
 

@@ -86,12 +86,18 @@ local function hookTooltip()
     end)
 end
 
-function ReticleTooltip.Watch() hookTooltip(); ReticleTooltip.Refresh() end
+function ReticleTooltip.Watch()
+    hookTooltip()
+    ReticleTooltip.Refresh()
+end
 
 local eventFrame = CreateFrame("Frame")
 for _, event in ipairs(ReticleTooltip.EVENTS) do eventFrame:RegisterEvent(event) end
 eventFrame:RegisterEvent("PLAYER_ENTERING_WORLD")
 eventFrame:SetScript("OnEvent", function(_, event)
-    if event == "PLAYER_ENTERING_WORLD" then return ReticleTooltip.Watch() end
-    ReticleTooltip.Refresh()
+    if event == "PLAYER_ENTERING_WORLD" then
+        ReticleTooltip.Watch()
+    else
+        ReticleTooltip.Refresh()
+    end
 end)
