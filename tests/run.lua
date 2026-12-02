@@ -77,6 +77,7 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
         if name then _G[name] = fakeFrame end
         function fakeFrame:RegisterEvent(eventName) self.ev[eventName] = true end
         function fakeFrame:UnregisterEvent(eventName) self.ev[eventName] = nil end
+        function fakeFrame:UnregisterAllEvents() self.ev = {} end
         function fakeFrame:SetScript(scriptType, handler)
             if scriptType == "OnUpdate" then self.update = handler
             elseif scriptType == "OnClick" then self.click = handler
@@ -913,6 +914,80 @@ local function fakeTooltip()
     game.fire("PLAYER_ENTERING_WORLD"); runNextFrame()
     return tooltip
 end
+
+-- /gprt debug tooltip, from its start to its 30 s end. The game's controller UI
+-- holds the two tooltip settings at a temporary 0 (Blizzard_Gamepad/Core.lua:24-25).
+local function startTooltipProbe(gamepad)
+    boot(gamepad, nil)
+    game.saved.SoftTargetTooltipEnemy, game.saved.SoftTargetTooltipFriend, game.saved.SoftTargetTooltipInteract = "1", "0", "1"
+    if gamepad then game.temp.SoftTargetTooltipEnemy, game.temp.SoftTargetTooltipFriend = 0, 0 end
+    game.time = 100
+    _G.GetTime = function() return game.time end
+    _G.date = function() return "2026-12-02 12:00:00" end
+    _G.UIParent.CreateFontString = function()
+        local text = {}
+        for _, methodName in ipairs({ "SetPoint", "SetText", "Show", "Hide" }) do text[methodName] = function() end end
+        return text
+    end
+    fakeTooltip()
+    SlashCmdList.GAMEPADRETICLEONTARGET("debug tooltip")
+    for _, fakeFrame in ipairs(game.frames) do
+        if fakeFrame.ev.PLAYER_SOFT_ENEMY_CHANGED then game.probeFrame = fakeFrame end
+    end
+end
+local function runTooltipProbeToItsEnd()
+    game.time = game.time + 31
+    game.probeFrame.update(game.probeFrame, 31)
+end
+local function tooltipSettings(store)
+    return string.format("%s %s %s", tostring(store.SoftTargetTooltipEnemy), tostring(store.SoftTargetTooltipFriend),
+        tostring(store.SoftTargetTooltipInteract))
+end
+
+test("/gprt debug tooltip: on as temporary settings, your saved ones never written; the game's back after", function()
+    startTooltipProbe(true)
+    expectEqual(tooltipSettings(game.temp), "1 1 1", "on for the check")
+    expectEqual(tooltipSettings(game.saved), "1 0 1", "saved settings untouched")
+    runTooltipProbeToItsEnd()
+    expectEqual(tooltipSettings(game.temp), "0 0 nil", "the controller UI's own temporary values back")
+    expectEqual(tooltipSettings(game.saved), "1 0 1", "saved settings still untouched")
+    expectEqual(GamepadReticleOnTargetDebugDB.tooltipSettingsToRestore, nil)
+    _G.GetTime, _G.date = nil, nil
+end)
+
+test("/gprt debug tooltip on keyboard: no temporary value left, your saved settings show again", function()
+    startTooltipProbe(false)
+    expectEqual(tooltipSettings(game.temp), "1 1 1", "on for the check")
+    expectEqual(tooltipSettings(game.saved), "1 0 1", "saved settings untouched during the check")
+    runTooltipProbeToItsEnd()
+    expectEqual(tooltipSettings(game.temp), "nil nil nil")
+    expectEqual(tooltipSettings(game.saved), "1 0 1")
+    _G.GetTime, _G.date = nil, nil
+end)
+
+test("/gprt debug tooltip ending in a fight: the settings come back when it ends, not at the next login", function()
+    startTooltipProbe(true)
+    game.combat = true
+    game.fire("PLAYER_REGEN_DISABLED")
+    runTooltipProbeToItsEnd()
+    expectEqual(tooltipSettings(game.temp), "1 1 1", "not in the fight")
+    game.combat = false
+    game.fire("PLAYER_REGEN_ENABLED")
+    expectEqual(tooltipSettings(game.temp), "0 0 nil", "back once it ends")
+    expectEqual(tooltipSettings(game.saved), "1 0 1")
+    expectEqual(GamepadReticleOnTargetDebugDB.tooltipSettingsToRestore, nil)
+    _G.GetTime, _G.date = nil, nil
+end)
+
+test("/gprt debug tooltip cut short by a reload: the game's settings back at the next login", function()
+    boot(true, nil)
+    game.saved.SoftTargetTooltipEnemy = "1"
+    game.temp.SoftTargetTooltipEnemy, game.temp.SoftTargetTooltipFriend, game.temp.SoftTargetTooltipInteract = 1, 1, 1
+    GamepadReticleOnTargetDebugDB = { tooltipSettingsToRestore = true }
+    game.fire("PLAYER_LOGIN")
+    expectEqual(tooltipSettings(game.temp), "0 0 nil")
+    expectEqual(game.saved.SoftTargetTooltipEnemy, "1")
+end)
 
 test("reticle tooltip: off by default, nothing shown", function()
     boot(true, nil)
