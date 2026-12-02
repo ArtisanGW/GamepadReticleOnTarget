@@ -12,13 +12,13 @@
 local ReticleOnTarget = _G.GamepadReticleOnTarget
 
 local Nameplates = {
-    -- { CVar, what the box calls it }
+    -- { cvar = the game's CVar, label = what the box calls it }
     SETTINGS = {
-        { "nameplateShowEnemies", "enemy nameplates" },
-        { "nameplateShowFriendlyPlayers", "friendly player nameplates" },
-        { "nameplateShowFriendlyClassColor", "class colors on friendly player nameplates" },
-        { "nameplateShowFriendlyNpcs", "friendly NPC nameplates" },
-        { "nameplateShowFriendlyPlayerMinions", "friendly player minions (pets, guardians, totems)" },
+        { cvar = "nameplateShowEnemies", label = "enemy nameplates" },
+        { cvar = "nameplateShowFriendlyPlayers", label = "friendly player nameplates" },
+        { cvar = "nameplateShowFriendlyClassColor", label = "class colors on friendly player nameplates" },
+        { cvar = "nameplateShowFriendlyNpcs", label = "friendly NPC nameplates" },
+        { cvar = "nameplateShowFriendlyPlayerMinions", label = "friendly player minions (pets, guardians, totems)" },
     },
 }
 ReticleOnTarget.Nameplates = Nameplates
@@ -30,14 +30,18 @@ local function getCVar(name)
 end
 
 local function setCVar(name, value)
-    if C_CVar and C_CVar.SetCVar then pcall(C_CVar.SetCVar, name, value) else pcall(SetCVar, name, value) end
+    if C_CVar and C_CVar.SetCVar then
+        pcall(C_CVar.SetCVar, name, value)
+    else
+        pcall(SetCVar, name, value)
+    end
 end
 
 -- The nameplate settings that are off now: a list of { cvar, label }.
 function Nameplates.Missing()
     local missing = {}
     for _, entry in ipairs(Nameplates.SETTINGS) do
-        local value = getCVar(entry[1])
+        local value = getCVar(entry.cvar)
         if value ~= nil and value ~= "1" then missing[#missing + 1] = entry end
     end
     return missing
@@ -46,13 +50,13 @@ end
 -- One line each, as a list.
 local function bulletList(entries)
     local lines = {}
-    for _, entry in ipairs(entries) do lines[#lines + 1] = "• " .. entry[2] end
+    for _, entry in ipairs(entries) do lines[#lines + 1] = "• " .. entry.label end
     return table.concat(lines, "\n")
 end
 
 local function labels(entries)
     local names = {}
-    for _, entry in ipairs(entries) do names[#names + 1] = entry[2] end
+    for _, entry in ipairs(entries) do names[#names + 1] = entry.label end
     return table.concat(names, ", ")
 end
 
@@ -64,8 +68,10 @@ function Nameplates.TurnOn()
     local settings = ReticleOnTarget.GetSettings()
     if type(settings.nameplatesBefore) ~= "table" then settings.nameplatesBefore = {} end
     for _, entry in ipairs(Nameplates.Missing()) do
-        if settings.nameplatesBefore[entry[1]] == nil then settings.nameplatesBefore[entry[1]] = getCVar(entry[1]) end
-        setCVar(entry[1], "1")
+        if settings.nameplatesBefore[entry.cvar] == nil then
+            settings.nameplatesBefore[entry.cvar] = getCVar(entry.cvar)
+        end
+        setCVar(entry.cvar, "1")
     end
     local stillMissing = Nameplates.Missing()
     if #stillMissing > 0 then
