@@ -1,5 +1,9 @@
 # Gamepad Reticle On Target
 
+## Unreleased
+
+- Options > AddOns: the settings page is now under Gamepad, with our other gamepad addons, so the list stays short
+
 ## 1.2.0
 
 - New option, off by default: Tooltip on the reticle. Keeps the tooltip of the unit the reticle is on: your target, else the controller's soft target

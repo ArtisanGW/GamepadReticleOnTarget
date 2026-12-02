@@ -1,6 +1,6 @@
 -- GamepadReticleOnTarget: puts the controller UI's reticle (its aiming dot) just
 -- below your target's nameplate, so it stays on what you attack. Settings sit in
--- the game's Options > AddOns > Gamepad Reticle On Target, or /gprt.
+-- the game's Options > AddOns > Gamepad > Gamepad Reticle On Target, or /gprt.
 --
 -- Files, one job each:
 --   GamepadReticleOnTarget.lua   saved settings, the settings page, events, /gprt
@@ -13,7 +13,7 @@
 --   ReticleTooltip.lua            the unit tooltip for the unit the reticle is on
 --   Debug.lua                     development builds only: /gprt debug
 --   DebugTooltip.lua              development builds only: /gprt debug tooltip
-local ADDON_NAME = ...
+local ADDON_NAME, addonTable = ...
 
 local ReticleOnTarget = {
     -- enabled: the reticle goes on your target.
@@ -68,7 +68,7 @@ function ReticleOnTarget.IsControllerUIOn()
         and InputUtil.IsGamepadUIEnabled() == true
 end
 
--- Settings: Options > AddOns > Gamepad Reticle On Target
+-- Settings: Options > AddOns > Gamepad > Gamepad Reticle On Target
 
 -- The offset slider's label: "Default", or pixels with a direction ("20 px down").
 function ReticleOnTarget.OffsetLabel(value)
@@ -89,7 +89,7 @@ end
 function ReticleOnTarget.RegisterSettings()
     if not (Settings and Settings.RegisterVerticalLayoutCategory and Settings.RegisterAddOnSetting) then return end
     local settings = ReticleOnTarget.GetSettings()
-    local category, layout = Settings.RegisterVerticalLayoutCategory("Gamepad Reticle On Target")
+    local category, layout = addonTable.SettingsGroup.Register("Gamepad", "Gamepad Reticle On Target")
     ReticleOnTarget.category = category
 
     -- onChange (optional): what to run when it changes; placing the reticle again by default.
@@ -182,7 +182,6 @@ function ReticleOnTarget.RegisterSettings()
 
     if ReticleOnTarget.AddNameplatesButton then ReticleOnTarget.AddNameplatesButton(layout) end   -- Nameplates.lua
     if ReticleOnTarget.AddRelatedAddonButtons then ReticleOnTarget.AddRelatedAddonButtons(layout) end   -- RelatedAddons.lua
-    Settings.RegisterAddOnCategory(category)
 end
 
 function ReticleOnTarget.Open()

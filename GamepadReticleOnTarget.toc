@@ -1,6 +1,6 @@
 ## Interface: 16001
 ## Title: Gamepad Reticle On Target
-## Notes: Puts the controller's reticle on your target's nameplate, so it stays on what you attack, and can keep its tooltip shown. Settings in Options > AddOns > Gamepad Reticle On Target, or /gprt.
+## Notes: Puts the controller's reticle on your target's nameplate, so it stays on what you attack, and can keep its tooltip shown. Settings in Options > AddOns > Gamepad > Gamepad Reticle On Target, or /gprt.
 ## Author: Artisan
 ## Version: @project-version@
 #@debug@
@@ -12,6 +12,7 @@
 ## Category: Gamepad
 ## IconTexture: Interface\AddOns\GamepadReticleOnTarget\Code\Media\icon-64.png
 
+Code/SettingsGroup.lua
 Code/GamepadReticleOnTarget.lua
 Code/Reticle.lua
 Code/Popup.lua

@@ -124,7 +124,15 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
         CreateSliderOptions = function(minimum, maximum, step)
             return { lo = minimum, hi = maximum, SetLabelFormatter = function(self, _, formatter) self.format = formatter end }
         end,
-        RegisterAddOnCategory = function(category) game.category = category end,
+        -- SettingsGroup.lua: the page goes under its system's row
+        RegisterVerticalLayoutSubcategory = function(row, name)
+            local category, layout = Settings.RegisterVerticalLayoutCategory(name)
+            category.row = row
+            game.category = category
+            return category, layout
+        end,
+        RegisterInitializer = function() end,
+        RegisterAddOnCategory = function(category) game.settingsRow = category end,
         OpenToCategory = function(id) game.opened = id end,
     }
     _G.SlashCmdList = {}
@@ -217,7 +225,8 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
     game.printed = printed
     _G.print = function(text) printed[#printed + 1] = text end
     local namespace = {}
-    for _, file in ipairs({ "Code/GamepadReticleOnTarget.lua", "Code/Reticle.lua", "Code/Popup.lua", "Code/Nameplates.lua", "Code/NameplateNames.lua", "Code/NameplateHiding.lua", "Code/RelatedAddons.lua", "Code/ReticleTooltip.lua" }) do
+    _G.ArtisanSettingsGroups = nil
+    for _, file in ipairs({ "Code/SettingsGroup.lua", "Code/GamepadReticleOnTarget.lua", "Code/Reticle.lua", "Code/Popup.lua", "Code/Nameplates.lua", "Code/NameplateNames.lua", "Code/NameplateHiding.lua", "Code/RelatedAddons.lua", "Code/ReticleTooltip.lua" }) do
         assert(loadfile(file))("GamepadReticleOnTarget", namespace)
     end
     if not releaseBuild then
@@ -246,6 +255,8 @@ local function enterWorld() game.fire("PLAYER_ENTERING_WORLD"); runNextFrame() e
 test("registers its page under Options > AddOns, with the defaults; /gprt and /gamepadreticleontarget open it", function()
     boot(true, nil)
     expectEqual(game.category.name, "Gamepad Reticle On Target")
+    expectEqual(game.category.row.name, "Gamepad", "under the Gamepad row in Options > AddOns")
+    expectEqual(game.settingsRow, game.category.row, "the row is registered")
     expectEqual(GamepadReticleOnTargetDB.enabled, true); expectEqual(GamepadReticleOnTargetDB.offset, 0)
     expectEqual(game.options.offset.format(10), "10 px up"); expectEqual(game.options.offset.format(-5), "5 px down"); expectEqual(game.options.offset.format(0), "Default")
     expectEqual(SLASH_GAMEPADRETICLEONTARGET1, "/gprt"); expectEqual(SLASH_GAMEPADRETICLEONTARGET2, "/gamepadreticleontarget")
@@ -536,7 +547,7 @@ test("the release leaves Debug.lua out; listed under Gamepad", function()
     for line in releaseToc:gmatch("[^\n]+") do
         if not line:find("^#") then loadedFiles[#loadedFiles + 1] = line end
     end
-    expectEqual(table.concat(loadedFiles, ","), "Code/GamepadReticleOnTarget.lua,Code/Reticle.lua,Code/Popup.lua,Code/Nameplates.lua,Code/NameplateNames.lua,Code/NameplateHiding.lua,Code/RelatedAddons.lua,Code/ReticleTooltip.lua")
+    expectEqual(table.concat(loadedFiles, ","), "Code/SettingsGroup.lua,Code/GamepadReticleOnTarget.lua,Code/Reticle.lua,Code/Popup.lua,Code/Nameplates.lua,Code/NameplateNames.lua,Code/NameplateHiding.lua,Code/RelatedAddons.lua,Code/ReticleTooltip.lua")
     expectEqual(toc:match("## Category: ([^\n]+)"), "Gamepad")
 end)
 
