@@ -30,10 +30,24 @@ local ReticleOnTarget = {
     -- npcNameSize, neutralNameSize: world-style names' size, 50 to 200% of the game's
     --          (100, the game's own, by default).
     --          Off by default: the addon never changes how the game looks unless asked.
-    DEFAULTS = { enabled = true, offset = 0, hideNpcHealthBars = false, hideNpcNames = false,
-        hideNeutralHealthBars = false, hideNeutralNames = false, npcWorldNames = false, neutralWorldNames = false,
-        hideNpcLevels = false, hideNeutralLevels = false, hideMinionLevels = false, npcNameSize = 100, neutralNameSize = 100,
-        hideMinionHealthBars = false, hideMinionNames = false, reticleTooltip = false },
+    DEFAULTS = {
+        enabled = true,
+        offset = 0,
+        hideNpcHealthBars = false,
+        hideNpcNames = false,
+        hideNeutralHealthBars = false,
+        hideNeutralNames = false,
+        npcWorldNames = false,
+        neutralWorldNames = false,
+        hideNpcLevels = false,
+        hideNeutralLevels = false,
+        hideMinionLevels = false,
+        npcNameSize = 100,
+        neutralNameSize = 100,
+        hideMinionHealthBars = false,
+        hideMinionNames = false,
+        reticleTooltip = false,
+    },
     OFFSET_MIN = -200, OFFSET_MAX = 200, OFFSET_STEP = 5,
     NAME_SIZE_MIN = 50, NAME_SIZE_MAX = 200, NAME_SIZE_STEP = 5,
 }
@@ -127,8 +141,11 @@ function ReticleOnTarget.RegisterSettings()
         nil, function()
             ReticleOnTarget.Reticle.Place()
             ReticleOnTarget.NameplateHiding.Refresh()
-            if ReticleOnTarget.GetSettings().enabled then ReticleOnTarget.Nameplates.Ask()
-            else ReticleOnTarget.Nameplates.PutBack() end
+            if ReticleOnTarget.GetSettings().enabled then
+                ReticleOnTarget.Nameplates.Ask()
+            else
+                ReticleOnTarget.Nameplates.PutBack()
+            end
         end)
     addSetting("offset", Settings.VarType.Number, "Vertical offset",
         "Moves the reticle up or down from where the game shows its interaction icon on your target, in screen pixels.\n\n"
@@ -145,12 +162,15 @@ function ReticleOnTarget.RegisterSettings()
     local function refreshHiding() ReticleOnTarget.NameplateHiding.Refresh() end
     -- Indented under a heading, as the game indents its Minions under Friendly
     -- Player Nameplates.
+    local function indent(initializer)
+        if type(initializer) == "table" and type(initializer.Indent) == "function" then initializer:Indent() end
+    end
     -- more (optional): a sentence added to the tooltip's details.
     local function addHideSetting(key, label, what, whose, more)
         local initializer = addSetting(key, Settings.VarType.Boolean, label, "Hides " .. what .. " on the nameplates of "
             .. whose .. ".\n\n" .. (more and (more .. " ") or "")
             .. "The reticle still goes on them. Turned off, it shows again.", nil, refreshHiding)
-        if type(initializer) == "table" and type(initializer.Indent) == "function" then initializer:Indent() end
+        indent(initializer)
     end
     addHeading("Friendly NPC Nameplates")
     -- The name's look: the game's nameplate one (white) or its world names' one.
@@ -158,7 +178,7 @@ function ReticleOnTarget.RegisterSettings()
         local initializer = addSetting(key, Settings.VarType.Boolean, "World-style names",
             "Shows " .. whose .. "' names as the game does without nameplates: " .. color .. ", with their title "
             .. "(\"<Stable Master>\").\n\nTurned off, the nameplate's own white name.", nil, refreshHiding)
-        if type(initializer) == "table" and type(initializer.Indent) == "function" then initializer:Indent() end
+        indent(initializer)
     end
     local function addNameSizeSetting(key, whose)
         local initializer = addSetting(key, Settings.VarType.Number, "Name size",
@@ -169,7 +189,7 @@ function ReticleOnTarget.RegisterSettings()
                     local percent = math.floor((tonumber(value) or 100) + 0.5)
                     return percent == 100 and "Default" or (percent .. "%")
                 end), refreshHiding)
-        if type(initializer) == "table" and type(initializer.Indent) == "function" then initializer:Indent() end
+        indent(initializer)
     end
     addHideSetting("hideNpcHealthBars", "Hide health bars", "the health bar", "friendly NPCs")
     addHideSetting("hideNpcNames", "Hide names", "the name", "friendly NPCs")
@@ -183,9 +203,10 @@ function ReticleOnTarget.RegisterSettings()
     addWorldNamesSetting("neutralWorldNames", "neutral NPCs", "yellow")
     addNameSizeSetting("neutralNameSize", "neutral NPCs")
     addHeading("Friendly Player Minions")
-    addHideSetting("hideMinionHealthBars", "Hide health bars", "the health bar", "friendly players' minions (pets, guardians, totems, yours too)")
-    addHideSetting("hideMinionNames", "Hide names", "the name", "friendly players' minions (pets, guardians, totems, yours too)")
-    addHideSetting("hideMinionLevels", "Hide level", "the level", "friendly players' minions (pets, guardians, totems, yours too)")
+    local minions = "friendly players' minions (pets, guardians, totems, yours too)"
+    addHideSetting("hideMinionHealthBars", "Hide health bars", "the health bar", minions)
+    addHideSetting("hideMinionNames", "Hide names", "the name", minions)
+    addHideSetting("hideMinionLevels", "Hide level", "the level", minions)
 
     if ReticleOnTarget.AddNameplatesButton then ReticleOnTarget.AddNameplatesButton(layout) end   -- Nameplates.lua
     if ReticleOnTarget.AddRelatedAddonButtons then ReticleOnTarget.AddRelatedAddonButtons(layout) end   -- RelatedAddons.lua
