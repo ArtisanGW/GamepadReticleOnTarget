@@ -1,30 +1,17 @@
--- The reticle: the controller UI's GamepadReticle, a small dot the game puts at the
--- screen's middle (x) and the engine's aim height (GetCursorCenterPosition): where
--- the controller's automatic targeting aims. It also holds the auto-attack swing
--- timer, so it stays. The game places it once and again only on a resize or a
--- switch to the controller (GamepadReticleMixin:Recenter, forever branch
--- Blizzard_Gamepad/UI/Reticle/GamepadReticle.lua:22-26).
---
--- With a target (yours, or else the controller's soft target), the dot goes where
--- the game shows its interaction icon on the target's nameplate, just above it
--- (else just below the nameplate): anchored to it, so the game moves it with the
--- target and nothing here runs per frame. It's placed again only when the target
--- changes or a nameplate comes or goes. With no target, or no nameplate (they're
--- off, or the target is off screen), it stays where the game aims. The vertical
--- offset setting moves it up or down from the nameplate. It's a plain frame, not
--- a protected one, so it moves in combat too.
+-- GamepadReticle sits where auto-targeting aims; the game re-places it only on
+-- Recenter. We anchor it to the target's nameplate (nothing runs per frame),
+-- else leave it. Not protected: moves in combat.
 local ReticleOnTarget = _G.GamepadReticleOnTarget
 
 local Reticle = {
-    -- Without the interaction icon's frame: this far below the nameplate, in UI units.
+    -- Without the interaction icon's frame: this far below the nameplate (UI).
     BELOW_NAMEPLATE = 12,
-    -- Whose nameplate it goes on: your target, friendly or not, or with no target
-    -- the controller's soft target (what it would attack). With a target selected
-    -- it never jumps to another unit: no nameplate for it (friendly ones are off
-    -- unless the game's friendly nameplates are on), and it stays where the game aims.
+    -- Your target, else the soft enemy. With a target it never jumps to
+    -- another unit: no nameplate for it (friendly ones are off unless turned
+    -- on), and it stays where the game aims.
     TARGET_UNITS = { "target", "softenemy" },
     EVENTS = { "PLAYER_TARGET_CHANGED", "PLAYER_SOFT_ENEMY_CHANGED", "NAME_PLATE_UNIT_ADDED", "NAME_PLATE_UNIT_REMOVED" },
-    -- The screen is 768 units tall at an effective scale of 1, whatever its pixels.
+    -- The screen is 768 units tall at effective scale 1, whatever its pixels.
     SCREEN_HEIGHT_IN_UNITS = 768,
 }
 ReticleOnTarget.Reticle = Reticle
@@ -33,7 +20,7 @@ ReticleOnTarget.Reticle = Reticle
 local readable = ReticleOnTarget.Readable
 
 local placedOn    -- "nameplate", "screen", or nil while the game placed it
-local placement   -- on a nameplate: { anchor = the part it's under, height = its offset }
+local placement   -- on a nameplate: { anchor = part under, height = offset }
 
 local function shouldMove()
     return ReticleOnTarget.GetSettings().enabled and ReticleOnTarget.IsControllerUIOn()
@@ -75,10 +62,9 @@ function Reticle.VisibleNameplatePart(nameplate)
     return nameplate
 end
 
--- Whether a unit gives or takes a quest: the game's interaction icon for it is a
--- quest one ("Crosshair_Quest_64", read with SetUnitCursorTexture on a hidden
--- texture of ours). The game then draws its "!" or "?" in the world above the
--- head, where the interaction icon's spot is: the reticle goes below the name.
+-- Whether a unit gives or takes a quest (its interaction icon is
+-- Crosshair_Quest_64): the game then draws "!" or "?" above the head, in the
+-- interaction icon's spot, so the reticle goes below the name.
 local questProbe
 function Reticle.HasQuestMarker(unit)
     if type(SetUnitCursorTexture) ~= "function" then return false end
@@ -96,11 +82,9 @@ function Reticle.HasQuestMarker(unit)
     return false
 end
 
--- Where the reticle goes on a nameplate: the spot of the game's own interaction
--- icon (the UnitFrame's SoftTargetFrame, 24 by 24 just above the nameplate,
--- Blizzard_NamePlates.xml:261-265, forever branch), centered on it; for a unit
--- with a quest marker, or without that frame, just below the part of the
--- nameplate you see. Returns the frame, its point and the height from it.
+-- Where the reticle goes: centered on the game's interaction icon spot
+-- (SoftTargetFrame, 24 x 24 above the nameplate); with a quest marker or no
+-- such frame, below the nameplate's visible part. Returns frame, point, height.
 function Reticle.AnchorOf(nameplate, unit)
     local unitFrame = nameplate.UnitFrame
     local iconSpot = type(unitFrame) == "table" and unitFrame.SoftTargetFrame
@@ -108,8 +92,8 @@ function Reticle.AnchorOf(nameplate, unit)
     return Reticle.VisibleNameplatePart(nameplate), "BOTTOM", -Reticle.BELOW_NAMEPLATE
 end
 
--- The reticle's unit: the first of TARGET_UNITS that exists. Then its nameplate,
--- if it has one, and the unit.
+-- The reticle's unit: the first of TARGET_UNITS that exists. Then its
+-- nameplate, if it has one, and the unit.
 function Reticle.TargetNameplate()
     local namePlates = _G.C_NamePlate
     if type(namePlates) ~= "table" or type(namePlates.GetNamePlateForUnit) ~= "function" then return nil end
@@ -151,7 +135,7 @@ function Reticle.Place()
     reticle:SetPoint("CENTER", UIParent, "BOTTOM", 0, aimHeight)
     placedOn = "screen"
 end
--- Where it was put on a nameplate: { anchor, height }. Asked here, not measured:
+-- Where it was put on a nameplate: { anchor, height }. Kept, not measured:
 -- a frame anchored to a nameplate (a restricted region) can't be measured from
 -- addon code (GetPoint fails: "Can't measure restricted regions").
 function Reticle.Placement() return placedOn == "nameplate" and placement or nil end
@@ -168,8 +152,8 @@ local function placeNextFrame()
     end)
 end
 
--- The game's answer about a quest marker can come a moment after a target change:
--- placed again this long after one.
+-- The game's answer about a quest marker can come a moment after a target
+-- change: placed again this long after one.
 Reticle.PLACE_AGAIN_AFTER_TARGET_SECONDS = 0.1
 local eventFrame = CreateFrame("Frame")
 eventFrame:SetScript("OnEvent", function(_, event)
@@ -191,7 +175,8 @@ function Reticle.Watch()
         and type(hooksecurefunc) == "function" then
         watching = true
         for _, event in ipairs(Reticle.EVENTS) do pcall(eventFrame.RegisterEvent, eventFrame, event) end
-        -- The game's own Recenter (a resize, a switch to the controller) puts it back in the middle: ours after it.
+        -- The game's Recenter (a resize, a switch to the controller) puts it
+        -- back in the middle: ours after it.
         hooksecurefunc(reticle, "Recenter", function()
             if shouldMove() then Reticle.Place() else placedOn = nil end
         end)

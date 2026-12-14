@@ -1,13 +1,6 @@
--- /gprt debug tooltip: a 30-second check, debug builds only. The controller UI
--- holds the game's soft-target tooltip settings at 0 as temporary settings
--- (Blizzard_Gamepad/Core.lua:24-25). This turns them on from addon code, then
--- logs, at each soft-target change, whether the game's tooltip shows that unit.
--- It turns them on as temporary settings too (C_CVar.SetTempCVar), so your saved
--- settings are never written: C_CVar.SetCVar under the controller UI's
--- temporary value would write the saved one while reading back the temporary 0.
--- The game's own are put back at the end (after the fight if it ends in one, or
--- at the next login after a reload), and a reload box writes the log to
--- GamepadReticleOnTargetDebugDB.tooltipProbe.
+-- /gprt debug tooltip (debug builds): turns the soft-target tooltip temp CVars
+-- on (SetCVar under a temp value writes the saved one, reads back 0), logs
+-- if the tooltip shows each soft target. Put back at the end; reload saves log.
 local ReticleOnTarget = _G.GamepadReticleOnTarget
 local Debug = ReticleOnTarget.Debug
 
@@ -21,7 +14,8 @@ local TooltipProbe = {
     -- event -> the soft target's unit token
     EVENTS = { PLAYER_SOFT_ENEMY_CHANGED = "softenemy", PLAYER_SOFT_FRIEND_CHANGED = "softfriend",
         PLAYER_SOFT_INTERACT_CHANGED = "softinteract" },
-    SAMPLE_DELAY = 0.15,   -- seconds after the change: the game's tooltip has had a frame to show
+    -- seconds after the change: the game's tooltip has had a frame to show
+    SAMPLE_DELAY = 0.15,
 }
 Debug.TooltipProbe = TooltipProbe
 
@@ -47,10 +41,9 @@ local function turnSettingsOn()
     for _, name in ipairs(TooltipProbe.SETTINGS) do pcall(C_CVar.SetTempCVar, name, 1) end
 end
 
--- Back as the game has them, as its SetupCVarsForInputMode does: with the
--- controller UI on, its own temporary values; otherwise no temporary value, so
--- your saved settings show again. Not in combat (false then): once the fight
--- ends (PLAYER_REGEN_ENABLED).
+-- Back as SetupCVarsForInputMode has them: the controller UI's temp values,
+-- else none, so your saved settings show again. Not in combat (false then):
+-- once the fight ends.
 local function putSettingsBack()
     if InCombatLockdown() then
         eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
@@ -111,7 +104,8 @@ function TooltipProbe.Start()
     if probe then return say("the tooltip check is already running") end
     if InCombatLockdown() then return say("out of combat only") end
     local before = readSettings()
-    probeStore().tooltipSettingsToRestore = true   -- a reload mid-check: put back at the next login
+    -- a reload mid-check: put back at the next login
+    probeStore().tooltipSettingsToRestore = true
     turnSettingsOn()
     probe = { startedAt = GetTime(), date = date("%Y-%m-%d %H:%M:%S"), before = before, afterSet = readSettings(),
         controllerUI = ReticleOnTarget.IsControllerUIOn(), samples = {} }
@@ -123,7 +117,7 @@ function TooltipProbe.Start()
         timerText:SetPoint("TOPLEFT", UIParent, "TOPLEFT", 12, -60)
     end
     timerText:Show()
-    local pending = {}   -- { event, unitToken, due } sampled a moment after the change
+    local pending = {}   -- { event, unitToken, due }, sampled a moment after
     eventFrame.pending = pending
     eventFrame:SetScript("OnUpdate", function()
         local now = GetTime()
@@ -148,7 +142,7 @@ eventFrame:SetScript("OnEvent", function(_, event)
         end
     elseif event == "PLAYER_REGEN_DISABLED" then
         if probe then probe.stoppedBy = "combat" end
-        -- Setting changes wait for the fight's end; the reload box opens then too.
+        -- Setting changes wait for the fight's end; so does the reload box.
         eventFrame:RegisterEvent("PLAYER_REGEN_ENABLED")
     elseif event == "PLAYER_REGEN_ENABLED" then
         if probe then

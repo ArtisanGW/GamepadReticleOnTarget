@@ -1,14 +1,6 @@
--- Hides parts of the nameplates of friendly NPCs, neutral NPCs and friendly players' minions
--- (their pets, guardians and totems, yours too, as the game's Nameplates options
--- call them): their health bar, their name, or both, each with its own setting,
--- all off by default. The reticle needs a nameplate to sit under, so they stay
--- on; only the chosen parts are made see-through (their alpha), and the game's
--- nameplate keeps working underneath. The alpha each part had is kept and put
--- back when its setting is turned off or the nameplate goes to another unit.
--- Nothing here is protected, so it works in combat too.
---
--- Nameplates the game locks for addons (friendly ones in dungeons and raids)
--- aren't returned to addons at all: those are left as they are.
+-- Hides health bars or names of friendly/neutral NPC and minion nameplates by
+-- alpha (the reticle needs the plate). Not protected: works in combat. Plates
+-- the game locks (friendly ones in instances) never reach addons: left alone.
 local ReticleOnTarget = _G.GamepadReticleOnTarget
 
 local NameplateHiding = {
@@ -24,7 +16,8 @@ local NameplateHiding = {
 }
 ReticleOnTarget.NameplateHiding = NameplateHiding
 
-local originalAlphas = setmetatable({}, { __mode = "k" })   -- part -> its alpha before we hid it
+-- part -> its alpha before we hid it
+local originalAlphas = setmetatable({}, { __mode = "k" })
 
 -- Secret values (hidden from addons in some situations) count as unknown.
 local readable = ReticleOnTarget.Readable
@@ -34,9 +27,9 @@ local function reactionTo(unit)
     return tonumber(readable(UnitReaction(unit, "player")))
 end
 
--- What kind of unit a nameplate shows: "npc" (a friendly NPC), "neutral" (a neutral
--- NPC: yellow, critters too), "minion" (a friendly player's pet, guardian or
--- totem) or nil (anything else: players, enemies, others' minions).
+-- What a nameplate shows: "npc" (friendly NPC), "neutral" (yellow, critters
+-- too), "minion" (a friendly player's pet, guardian or totem) or nil (players,
+-- enemies, others' minions).
 function NameplateHiding.Kind(unit)
     if type(UnitExists) ~= "function" or readable(UnitExists(unit)) ~= true then return nil end
     if type(UnitIsPlayer) == "function" and readable(UnitIsPlayer(unit)) == true then return nil end
@@ -48,10 +41,11 @@ function NameplateHiding.Kind(unit)
     return nil
 end
 
--- Whether a part ("healthBar" or "name") of a unit's nameplate should be hidden.
+-- Whether a part ("healthBar" or "name") of a unit's nameplate is to be hidden.
 function NameplateHiding.ShouldHide(unit, partName)
     local settings = ReticleOnTarget.GetSettings()
-    if not settings.enabled then return false end   -- "Reticle on your target" off: the game's nameplates as they are
+    -- "Reticle on your target" off: the game's nameplates as they are
+    if not settings.enabled then return false end
     local settingKeys = NameplateHiding.SETTINGS[NameplateHiding.Kind(unit)]
     return settingKeys ~= nil and settings[settingKeys[partName]] == true
 end
@@ -80,10 +74,9 @@ local function unitFrameOf(nameplate)
     return unitFrame
 end
 
--- The parts that can be hidden, each a list of regions: the health bar with its
--- border (the UnitFrame's HealthBarsContainer, else the bar); the name, and our
--- title under it (NameplateNames.lua); the level beside the name (its badge, or
--- the classic style's level frame).
+-- The parts that can be hidden, each a list of regions: the health bar with
+-- its border; the name and our title under it; the level beside the name (its
+-- badge, or the classic style's level frame).
 local function partsOf(unitFrame)
     local parts = {
         healthBar = { unitFrame.HealthBarsContainer or unitFrame.healthBar },
@@ -110,10 +103,9 @@ local function show(part)
     part:SetAlpha(alpha)
 end
 
--- Each part of a unit's nameplate hidden or shown, as its setting says (unit nil:
--- every part shown, the nameplate going back to the game). A friendly or neutral
--- NPC can also get its name as the game draws it without nameplates: its color,
--- its title (NameplateNames.lua), when "World-style names" is ticked for it.
+-- Each part of a unit's nameplate hidden or shown, as its setting says (unit
+-- nil: all shown, the plate going back to the game); plus the world-style name
+-- when ticked (NameplateNames.lua).
 local function apply(unitFrame, unit)
     ReticleOnTarget.NameplateNames.Style(unitFrame, unit, unit ~= nil and NameplateHiding.WorldNames(unit))
     for partName, regions in pairs(partsOf(unitFrame)) do
@@ -149,12 +141,12 @@ local eventFrame = CreateFrame("Frame")
 for _, event in ipairs(NameplateHiding.EVENTS) do eventFrame:RegisterEvent(event) end
 eventFrame:SetScript("OnEvent", function(_, event, unit)
     if event == "NAME_PLATE_UNIT_REMOVED" then
-        -- The nameplate goes back to the game's pool: give it its own alpha back.
+        -- The nameplate goes back to the game's pool: its own alpha back.
         local namePlates = _G.C_NamePlate
         local succeeded, nameplate = pcall(namePlates.GetNamePlateForUnit, unit)
         local unitFrame = succeeded and unitFrameOf(nameplate)
         if unitFrame then apply(unitFrame, nil) end
     elseif type(unit) == "string" and unit:find("^nameplate") then
-        NameplateHiding.Update(unit)   -- a nameplate came, or its unit changed sides
+        NameplateHiding.Update(unit)   -- a nameplate came, or its unit turned
     end
 end)

@@ -1,27 +1,18 @@
--- An NPC's name on its nameplate, drawn as the game draws names without
--- nameplates: in its own color (green for friendly, yellow for neutral, the
--- game's UnitSelectionColor, which the game's nameplates can use too) and with
--- its title under it ("<Stable Master>"). Used when "World-style names" is
--- ticked for its group (NameplateHiding.lua); otherwise the game's own look.
---
--- Its size is a percentage of the game's own nameplate name size (the game sets
--- 16 times its nameplate size setting: NamePlateSetupOptions.healthBarFontHeight).
--- The game's world names are drawn in the 3D world and shrink with distance;
--- nameplate text keeps one size on screen, so this can match them at one distance.
---
--- The color and size are set again after each of the game's own name updates (a
--- post-hook on CompactUnitFrame_UpdateName); the name's own color and size are put
--- back when the look ends. The title is our own text under the name, copied from the name's
--- font; the game's name is untouched otherwise.
+-- World-style NPC names on nameplates: UnitSelectionColor and our title text.
+-- Size: % of healthBarFontHeight (world names shrink with distance, plates
+-- don't). Re-set after CompactUnitFrame_UpdateName; put back when off.
 local ReticleOnTarget = _G.GamepadReticleOnTarget
 
 local NameplateNames = {}
 ReticleOnTarget.NameplateNames = NameplateNames
 
-local styled = setmetatable({}, { __mode = "k" })        -- UnitFrame -> true while it has the look
-local nameColors = setmetatable({}, { __mode = "k" })    -- name -> { r, g, b } before we colored it
-local titles = setmetatable({}, { __mode = "k" })        -- UnitFrame -> our title text
-local sized = setmetatable({}, { __mode = "k" })         -- name -> true while we changed its height
+-- styled: UnitFrame -> true while it has the look; nameColors: name -> { r, g,
+-- b } before we colored it; titles: UnitFrame -> our title text; sized: name ->
+-- true while we changed its height.
+local styled = setmetatable({}, { __mode = "k" })
+local nameColors = setmetatable({}, { __mode = "k" })
+local titles = setmetatable({}, { __mode = "k" })
+local sized = setmetatable({}, { __mode = "k" })
 
 -- Secret values (hidden from addons in some situations) count as unknown.
 local readable = ReticleOnTarget.Readable
@@ -100,7 +91,7 @@ local function titleOf(unitFrame)
     return titles[unitFrame]
 end
 
--- Gives a nameplate's name the world-name look, or takes it away (worldLook false).
+-- Gives a nameplate's name the world-name look, or takes it away (false).
 function NameplateNames.Style(unitFrame, unit, worldLook)
     local name = unitFrame.name
     if type(name) ~= "table" or type(name.SetVertexColor) ~= "function" then return end
@@ -131,7 +122,7 @@ function NameplateNames.Style(unitFrame, unit, worldLook)
     title:Show()
 end
 
--- Our title on a nameplate, while shown (NameplateHiding hides it with the name).
+-- Our title on a nameplate, while shown (NameplateHiding hides it with name).
 function NameplateNames.Title(unitFrame)
     local title = titles[unitFrame]
     return title and title:IsShown() and title or nil

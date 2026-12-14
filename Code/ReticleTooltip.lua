@@ -1,16 +1,6 @@
--- The game's unit tooltip for the unit the reticle is on: your target, else the
--- controller's soft target (an enemy, else a friend), as the mouse shows it on a
--- unit. It stays up while that unit is there: hidden by something else, it comes
--- back the frame after, once nothing else uses the tooltip.
---
--- The game has this as settings (ReticleTooltipEnemy/Friend), but the
--- controller UI holds them at 0 as temporary settings (forever branch,
--- Blizzard_Gamepad/Core.lua:24-25), and addon code can't turn them back on:
--- checked in game on 2026-11-24 (/gprt debug tooltip, DebugTooltip.lua). Its
--- interact tooltip (NPCs you can talk to, objects) stays on, so that one is left
--- to the game. This shows the game's own tooltip (GameTooltip, at its default
--- place, GameTooltip_SetDefaultAnchor) with the game's unit data (SetUnit).
--- A tooltip the game shows for something else (a button, a map pin) is left alone.
+-- GameTooltip for the reticle's unit, as the mouse shows it. The controller UI
+-- holds ReticleTooltipEnemy/Friend at temp 0 and addon code can't turn them on
+-- (DebugTooltip.lua). Its interact tooltip and others' tooltips are left alone.
 local ReticleOnTarget = _G.GamepadReticleOnTarget
 
 local ReticleTooltip = {

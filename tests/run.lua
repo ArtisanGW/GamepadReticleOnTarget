@@ -1,7 +1,7 @@
--- GamepadReticleOnTarget against a fake game: the controller's reticle, nameplates, CVars,
--- the Settings API, frames, timers and events. From GamepadReticleOnTarget:  luajit tests/run.lua
+-- GamepadReticleOnTarget against a fake game: reticle, nameplates, CVars,
+-- Settings API, frames, timers, events. From the repo: luajit tests/run.lua
 -- GRT_TEST="part of a name" runs only the tests whose name holds it.
-local reportLine = print   -- the tests replace print to read what the addon says
+local reportLine = print   -- tests replace print to read what the addon says
 local failed, passed = 0, 0
 local only = os.getenv("GRT_TEST")
 local function test(name, testBody)
@@ -15,7 +15,7 @@ end
 
 local game
 -- releaseBuild: as in the release zip, without Debug.lua (see .pkgmeta).
--- nameplateOptions: { enemies, friends, classColors } as "0"/"1" (default all "0"),
+-- nameplateOptions: { enemies, friends, classColors } "0"/"1" (default "0"),
 -- refuse = true: the game won't take a change to them.
 local function boot(gamepad, saved, releaseBuild, nameplateOptions)
     nameplateOptions = nameplateOptions or {}
@@ -141,7 +141,8 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
     _G.GetCursorCenterPosition = function() return 0, 480 end
     _G.issecretvalue = function(value) return type(value) == "table" and value.secret == true end
     _G.hooksecurefunc = function(owner, methodName, hook)
-        if type(owner) == "string" then owner, methodName, hook = _G, owner, methodName end   -- the global form: hooksecurefunc("Name", fn)
+        -- the global form: hooksecurefunc("Name", fn)
+        if type(owner) == "string" then owner, methodName, hook = _G, owner, methodName end
         local original = owner[methodName]; owner[methodName] = function(...) local result = original(...); hook(...); return result end
     end
     game.recenters = 0
@@ -149,7 +150,7 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
         GetEffectiveScale = function() return 1.5 end,
         ClearAllPoints = function(self) self.point = nil end,
         SetPoint = function(self, point, relativeFrame, relativePoint, x, y) self.point = { point, relativePoint, x, y, relativeTo = relativeFrame } end,
-        -- Like the game: anchored to a nameplate (a restricted region), it can't be measured.
+        -- Like the game: anchored to a nameplate (restricted), not measurable.
         GetPoint = function(self)
             local anchor = self.point
             if anchor and type(anchor.relativeTo) == "table" and anchor.relativeTo.restricted then
@@ -160,7 +161,7 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
         Recenter = function(self) game.recenters = game.recenters + 1; self.point = { "CENTER", "BOTTOM", 0, 320 } end,
         Icons = { StandardIcon = { color = { 1, 1, 1, 1 }, SetVertexColor = function(self, red, green, blue, alpha) self.color = { red, green, blue, alpha } end } },
     }
-    -- Units and their nameplates: game.units[unit] = true, game.nameplates[unit] = a frame.
+    -- game.units[unit] = true, game.nameplates[unit] = its nameplate frame.
     game.units, game.nameplates = {}, {}
     _G.UnitExists = function(unit) return game.units[unit] == true or game.unitKinds[unit] ~= nil end
     _G.GetPhysicalScreenSize = function() return 2304, 1536 end
@@ -169,7 +170,7 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
         local initializer = { name = name, buttonText = buttonText, onClick = onClick, tooltip = tooltip,
             shownPredicates = {} }
         function initializer:AddShownPredicate(predicate) table.insert(self.shownPredicates, predicate) end
-        -- As the game lays out the page: the row shows only if every shown predicate says so.
+        -- As the game's page: the row shows only if every predicate says so.
         function initializer:Shown()
             for _, predicate in ipairs(self.shownPredicates) do if not predicate() then return false end end
             return true
@@ -189,7 +190,7 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
             return list
         end,
     }
-    -- What each unit is: game.unitKinds[unit] = { reaction = 1..8, player = true/false, controlled = true/false }.
+    -- game.unitKinds[unit] = { reaction = 1..8, player, controlled (booleans) }
     game.unitKinds = {}
     local function kindField(unit, field) return game.unitKinds[unit] and game.unitKinds[unit][field] end
     _G.UnitReaction = function(unit) return kindField(unit, "reaction") end
@@ -201,7 +202,7 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
         if reaction >= 5 then return 0, 1, 0 elseif reaction == 4 then return 1, 1, 0 end
         return 1, 0, 0
     end
-    -- A unit's tooltip: its name, then its title (game.unitKinds[unit].title) or its level.
+    -- A unit's tooltip: name, then title (game.unitKinds[unit].title) or level.
     _G.C_TooltipInfo = { GetUnit = function(unit)
         local title = kindField(unit, "title")
         return { lines = { { leftText = "Someone" }, { leftText = title or "Level 30" } } }
@@ -213,7 +214,7 @@ local function boot(gamepad, saved, releaseBuild, nameplateOptions)
     _G.InCombatLockdown = function() return game.combat end
     game.bindings, game.bindingOwners = {}, {}
     _G.SetOverrideBindingClick = function(owner, _, key, buttonName) game.bindings[key] = buttonName; game.bindingOwners[key] = owner end
-    -- The popup's secure wrap (A and B let go in a fight): tested with loadPopupInFakeGame.
+    -- The popup's secure wrap (A and B let go in a fight): loadPopupInFakeGame.
     _G.SecureHandlerWrapScript = function() end
     _G.ClearOverrideBindings = function(owner)
         for key, keyOwner in pairs(game.bindingOwners) do
@@ -288,7 +289,7 @@ test("controller, a target: the reticle goes under its nameplate, re-placed only
     expectEqual(GamepadReticle.point.relativeTo, softPlate, "no target of yours: the controller's soft target")
     expectEqual(GamepadReticle.point[2], "BOTTOM"); expectEqual(GamepadReticle.point[4], -12, "just below the nameplate")
     set("offset", -30)
-    -- 30 px on a 1536 px tall screen: 15 of its 768 units, at the reticle's scale 1.5: 10
+    -- 30 px of a 1536 px screen: 15 of its 768 units; at reticle scale 1.5: 10
     near(GamepadReticle.point[4], -12 - 10, "the vertical offset: 30 px down from there")
     set("offset", 0)
     game.units.target = true; game.nameplates.target = targetPlate
@@ -596,8 +597,8 @@ end)
 
 -- Hiding health bars and names on friendly NPCs' and minions' nameplates
 
--- A nameplate on screen for a unit: its UnitFrame with a health bar container and
--- a name, each with an alpha, as the game's.
+-- A nameplate on screen for a unit: its UnitFrame with a health bar container
+-- and a name, each with an alpha, as the game's.
 local function addPlate(unit, kind, barAlpha)
     local function part(startAlpha)
         local region = { alpha = startAlpha or 1, color = { 1, 1, 1 }, shown = true }
@@ -750,7 +751,7 @@ test("turned off: the nameplate settings it turned on go back as they were; one 
     clickPopup("Turn on")
     expectEqual(nameplateValues(), "11111", "turned on")
     expectEqual(GamepadReticleOnTargetDB.nameplatesBefore.nameplateShowEnemies, nil, "already on: nothing to put back")
-    C_CVar.SetCVar("nameplateShowFriendlyNpcs", "0")   -- you changed one yourself since
+    C_CVar.SetCVar("nameplateShowFriendlyNpcs", "0")   -- you changed one since
     set("enabled", false)
     expectEqual(nameplateValues(), "10000", "back as before; the one you changed left as you set it")
     expectEqual(GamepadReticleOnTargetDB.nameplatesBefore, nil, "nothing left to put back")
@@ -917,8 +918,8 @@ local function fakeTooltip()
     return tooltip
 end
 
--- /gprt debug tooltip, from its start to its 30 s end. The game's controller UI
--- holds the two tooltip settings at a temporary 0 (Blizzard_Gamepad/Core.lua:24-25).
+-- /gprt debug tooltip, from its start to its 30 s end. The controller UI holds
+-- the two tooltip settings at a temporary 0.
 local function startTooltipProbe(gamepad)
     boot(gamepad, nil)
     game.saved.SoftTargetTooltipEnemy, game.saved.SoftTargetTooltipFriend, game.saved.SoftTargetTooltipInteract = "1", "0", "1"
@@ -1065,11 +1066,9 @@ test("reticle tooltip: mouse UI or turned off, nothing shown; turning off hides 
     expectEqual(tooltip.shown, false, "hidden when turned off")
 end)
 
--- The game's frames as far as the popup needs them (GamepadFastMap's tests too). A frame with a secure child is
--- protected (API ScriptRegion:IsProtected), and in a fight the game blocks addon code
--- that shows, hides or places a protected frame, or sets or clears override bindings:
--- the call does nothing (ADDON_ACTION_BLOCKED). blocked lists those calls.
--- withController: the controller UI is on, so A and B are bound to the popup's buttons.
+-- A frame with a secure child is protected: in a fight the game blocks (no-op)
+-- showing, hiding, placing it and override bindings; blocked lists those calls.
+-- withController: controller UI on, A and B bound to the popup's buttons.
 local function loadPopupInFakeGame(withController)
     local widgets = { inCombat = false, blocked = {}, frames = {}, bindings = {}, reloads = 0 }
     local function isProtected(frame)
@@ -1093,7 +1092,7 @@ local function loadPopupInFakeGame(withController)
         end
         return true
     end
-    -- key -> { owner = the frame that set it, buttonName = the button it clicks }
+    -- key -> { owner = the frame that set it, buttonName = button it clicks }
     local function clearBindings(owner)
         for key, binding in pairs(widgets.bindings) do
             if binding.owner == owner then widgets.bindings[key] = nil end
@@ -1130,7 +1129,7 @@ local function loadPopupInFakeGame(withController)
     function methods:ClearFocus() self.focused = false end
     function methods:CreateFontString() return newWidget(self) end
     function methods:CreateTexture() return newWidget(self) end
-    -- any other widget method does nothing (fields such as controllerIcon stay nil)
+    -- any other widget method does nothing (controllerIcon and such stay nil)
     setmetatable(methods, { __index = function(_, key)
         if key:match("^%u") then return function() end end
     end })
@@ -1151,9 +1150,8 @@ local function loadPopupInFakeGame(withController)
     _G.ClearOverrideBindings = function(owner)
         if allowedOutOfFight("ClearOverrideBindings") then clearBindings(owner) end
     end
-    -- The game's secure wraps (SecureHandlers.lua:267-290 and 602, forever branch): the
-    -- snippet runs before the frame's own click, in a fight only on a protected frame,
-    -- and there its owner (the header) clears its bindings, in a fight too.
+    -- The game's secure wraps: the snippet runs before the frame's own click
+    -- (in a fight only on a protected frame), and its owner clears bindings.
     _G.SecureHandlerWrapScript = function(frame, script, header, preBody)
         assert(not widgets.inCombat, "SecureHandlerWrapScript in a fight")
         assert(header.secure, "Header frame must be explicitly protected")
@@ -1173,7 +1171,7 @@ local function loadPopupInFakeGame(withController)
     _G.GamepadReticleOnTarget = {}
     assert(loadfile("Code/Popup.lua"))("GamepadReticleOnTarget", {})
     widgets.Popup = _G.GamepadReticleOnTarget.Popup
-    -- A click by the player; the secure Reload's own click runs its /reload macro.
+    -- A click by the player; the secure Reload's click runs its /reload macro.
     function widgets.click(button)
         if button.scripts.PreClick then button.scripts.PreClick(button, "LeftButton", false) end
         if button.scripts.OnClick then
@@ -1232,7 +1230,8 @@ test("popup closed in a fight, shown again before the fight-end event: it stays 
     local popup = widgets.Popup.frame
     widgets.inCombat = true
     widgets.Popup.Hide()
-    widgets.inCombat = false   -- the fight is over; another handler shows a popup first
+    -- the fight is over; another handler shows a popup first
+    widgets.inCombat = false
     widgets.Popup.Show({ text = "again", buttons = { { text = "Close" } } })
     widgets.endFight()
     expectEqual(popup.shown, true, "the close waiting for the fight's end was dropped")

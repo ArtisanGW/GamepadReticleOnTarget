@@ -1,35 +1,11 @@
--- GamepadReticleOnTarget: puts the controller UI's reticle (its aiming dot) just
--- below your target's nameplate, so it stays on what you attack. Settings sit in
--- the game's Options > AddOns > Gamepad > Gamepad Reticle On Target, or /gprt.
---
--- Files, one job each:
---   GamepadReticleOnTarget.lua   saved settings, the settings page, events, /gprt
---   Reticle.lua                  where the reticle goes, and when it's placed again
---   Popup.lua                    a popup in the game's style
---   Nameplates.lua               asks to turn on the nameplates the reticle sits under
---   NameplateNames.lua           an NPC's name drawn as the game's world names: color, title
---   NameplateHiding.lua          hides health bars or names on friendly and neutral NPCs' and minions' nameplates
---   RelatedAddons.lua             hints for our other controller addons
---   ReticleTooltip.lua            the unit tooltip for the unit the reticle is on
---   Debug.lua                     development builds only: /gprt debug
---   DebugTooltip.lua              development builds only: /gprt debug tooltip
+-- Puts the controller UI's reticle just below your target's nameplate, so it
+-- stays on what you attack. Settings: Options > AddOns > Gamepad, or /gprt.
 local ADDON_NAME, addonTable = ...
 
 local ReticleOnTarget = {
-    -- enabled: the reticle goes on your target.
-    -- offset:  its vertical offset from just below the nameplate, -200 (down) to 200
-    --          (up) screen pixels. Pixels, not a percentage: a nameplate keeps its
-    --          size on screen at any distance, so a pixel offset puts the dot at the
-    --          same place on it.
-    -- hideNpcHealthBars, hideNpcNames, hideMinionHealthBars, hideMinionNames: that part
-    --          of friendly NPCs', neutral NPCs' and minions' nameplates hidden
-    --          (NameplateHiding.lua); hideNeutralHealthBars, hideNeutralNames too.
-    -- npcWorldNames, neutralWorldNames: their names drawn as the game's world names,
-    --          colored and with their title (NameplateNames.lua), not the nameplate's white.
-    -- hideNpcLevels, hideNeutralLevels, hideMinionLevels: the level beside the name hidden.
-    -- npcNameSize, neutralNameSize: world-style names' size, 50 to 200% of the game's
-    --          (100, the game's own, by default).
-    --          Off by default: the addon never changes how the game looks unless asked.
+    -- offset: -200 to 200 screen px from below the nameplate (px: a nameplate
+    -- keeps its size at any distance). *NameSize: 50 to 200% of the game's. All
+    -- looks off by default: nothing of the game's changes unless asked.
     DEFAULTS = {
         enabled = true,
         offset = 0,
@@ -70,9 +46,8 @@ end
 function ReticleOnTarget.GetSettings()
     if type(GamepadReticleOnTargetDB) ~= "table" then GamepadReticleOnTargetDB = {} end
     local settings = GamepadReticleOnTargetDB
-    -- Saved keys this addon doesn't use: dropped. Its own records are kept
-    -- (Nameplates.lua): nameplatesAsked, that the nameplate question was asked,
-    -- and nameplatesBefore, the nameplate settings it turned on and their values before.
+    -- Saved keys this addon doesn't use: dropped. Kept (Nameplates.lua):
+    -- nameplatesAsked, and nameplatesBefore (what it turned on, values before).
     for key in pairs(settings) do
         if ReticleOnTarget.DEFAULTS[key] == nil and key ~= "nameplatesAsked" and key ~= "nameplatesBefore" then
             settings[key] = nil
@@ -91,7 +66,7 @@ end
 
 -- Settings: Options > AddOns > Gamepad > Gamepad Reticle On Target
 
--- The offset slider's label: "Default", or pixels with a direction ("20 px down").
+-- The offset slider's label: "Default", or pixels and direction ("20 px down").
 function ReticleOnTarget.OffsetLabel(value)
     local number = tonumber(value) or 0
     local amount = math.floor(math.abs(number) + 0.5)
@@ -113,7 +88,7 @@ function ReticleOnTarget.RegisterSettings()
     local category, layout = addonTable.SettingsGroup.Register("Gamepad", "Gamepad Reticle On Target")
     ReticleOnTarget.category = category
 
-    -- onChange (optional): what to run when it changes; placing the reticle again by default.
+    -- onChange (optional): runs when it changes; default: place the reticle.
     local function addSetting(key, valueType, label, tooltip, options, onChange)
         local variableName = "GamepadReticleOnTarget_" .. key
         local setting = Settings.RegisterAddOnSetting(category, variableName, key, settings, valueType, label,
@@ -173,7 +148,7 @@ function ReticleOnTarget.RegisterSettings()
         indent(initializer)
     end
     addHeading("Friendly NPC Nameplates")
-    -- The name's look: the game's nameplate one (white) or its world names' one.
+    -- The name's look: the game's nameplate one (white) or its world names'.
     local function addWorldNamesSetting(key, whose, color)
         local initializer = addSetting(key, Settings.VarType.Boolean, "World-style names",
             "Shows " .. whose .. "' names as the game does without nameplates: " .. color .. ", with their title "
@@ -208,8 +183,8 @@ function ReticleOnTarget.RegisterSettings()
     addHideSetting("hideMinionNames", "Hide names", "the name", minions)
     addHideSetting("hideMinionLevels", "Hide level", "the level", minions)
 
-    if ReticleOnTarget.AddNameplatesButton then ReticleOnTarget.AddNameplatesButton(layout) end   -- Nameplates.lua
-    if ReticleOnTarget.AddRelatedAddonButtons then ReticleOnTarget.AddRelatedAddonButtons(layout) end   -- RelatedAddons.lua
+    if ReticleOnTarget.AddNameplatesButton then ReticleOnTarget.AddNameplatesButton(layout) end
+    if ReticleOnTarget.AddRelatedAddonButtons then ReticleOnTarget.AddRelatedAddonButtons(layout) end
 end
 
 function ReticleOnTarget.Open()

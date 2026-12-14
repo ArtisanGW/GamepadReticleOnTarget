@@ -1,13 +1,6 @@
--- /gprt debug: an in-game test suite. It runs through the settings one step at a
--- time (a step every Debug.SECONDS_BETWEEN_STEPS, so you can watch the reticle
--- move), checks where the reticle actually is, puts your own settings back, and
--- keeps the findings in GamepadReticleOnTargetDebugDB, which the game writes to
--- disk on /reload or logout. Select a target first to check the nameplate part.
---   /gprt debug         runs the suite (out of combat)
---   /gprt debug last    prints the last run's findings again
---   /gprt debug clear   empties the saved runs
--- A fight stops the run (and puts your settings back). If a reload cuts a run
--- short, your settings are put back at the next login.
+-- /gprt debug [last|clear]: in-game tests stepping through the settings,
+-- checking where the reticle is (select a target first for the nameplate part).
+-- A fight stops it; your settings come back (after a reload mid-run too).
 
 local ReticleOnTarget = _G.GamepadReticleOnTarget
 local Reticle = ReticleOnTarget.Reticle
@@ -95,8 +88,8 @@ local function checkReticle(label, offsetPixels)
     if not canCheckReticle() then return skipCheck(name, "controller UI off") end
     local nameplate = Reticle.TargetNameplate()
     if nameplate then
-        -- Anchored to a nameplate, the reticle can't be measured (a restricted
-        -- region): the addon's own record of where it put it is checked instead.
+        -- Anchored to a nameplate (restricted), the reticle can't be measured:
+        -- the addon's own record of where it put it is checked instead.
         local placement = Reticle.Placement()
         local anchor, _, baseHeight = Reticle.AnchorOf(nameplate, select(2, Reticle.TargetNameplate()))
         expectEqual(name .. ": on the target's nameplate", true, placement ~= nil and placement.anchor == anchor)
